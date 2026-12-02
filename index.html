@@ -200,6 +200,7 @@ h2{font-size:13px;letter-spacing:.01em}
 .fb button{background:var(--sf);box-shadow:var(--sh);border-radius:14px;width:42px;height:42px;display:flex;align-items:center;justify-content:center}
 #md .bx,#pm .bx,#qm .bx{border-radius:28px}
 @media (min-width:600px){main{max-width:640px}}
+.it.sel{outline:2.5px solid var(--ac);outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -264,9 +265,8 @@ function render(){
  $('#tg').className=S.view==='bill'?'d':'';
  const a=$('#app');
  if(S.view==='sell'){
-  a.innerHTML=`<div class="f tb"><input id="sq" type="search" placeholder="Tìm món..." value="${esc(S.q||'')}" aria-label="Tìm món"><button id="so" aria-label="Sắp xếp">${S.sort==='az'?'A→Z':S.sort==='za'?'Z→A':'Sắp xếp'}</button><button id="lv" aria-label="Đổi kiểu xem">${S.lay==='ls'?'▦':'☰'}</button></div>${S.edit?'':obtn('s')}<div id="lst"></div>`
-  +(S.edit?(()=>{const m=S.menu.find(x=>x.id===S.editId);return `<h2>${m?'Sửa món':'Thêm món mới'}</h2><div class="f"><input id="an" placeholder="Tên món" value="${m?esc(m.n):''}" autocomplete="off"></div><div class="f"><input id="ap" type="number" inputmode="numeric" placeholder="Giá bán" value="${m?m.p:''}"><input id="ac" type="number" inputmode="numeric" placeholder="Giá vốn" value="${m&&m.c?m.c:''}"></div><div class="f"><button class="p" onclick="addm()" style="flex:1">${m?'Lưu thay đổi':'Thêm vào menu'}</button>${m?`<button class="d" onclick="del(${m.id})">Xóa</button><button onclick="ed(null)">Hủy</button>`:''}</div>`})():'')
-  +(!S.menu.length?'<div class="empty">Menu trống. Bấm “Sửa menu” để thêm món.</div>':'');
+  a.innerHTML=`<div class="f tb"><input id="sq" type="search" placeholder="Tìm món..." value="${esc(S.q||'')}" aria-label="Tìm món"><button id="so" aria-label="Sắp xếp">${S.sort==='az'?'A→Z':S.sort==='za'?'Z→A':'Sắp xếp'}</button><button id="lv" aria-label="Đổi kiểu xem">${S.lay==='ls'?'▦':'☰'}</button></div>${S.edit?'':obtn('s')}`+(S.edit?(()=>{const m=S.menu.find(x=>x.id===S.editId);return `<h2>${m?'Sửa món':'Thêm món mới'}</h2><div class="f"><input id="an" placeholder="Tên món" value="${m?esc(m.n):''}" autocomplete="off"></div><div class="f"><input id="ap" type="number" inputmode="numeric" placeholder="Giá bán" value="${m?m.p:''}"><input id="ac" type="number" inputmode="numeric" placeholder="Giá vốn" value="${m&&m.c?m.c:''}"></div><div class="f"><button class="p" onclick="addm()" style="flex:1">${m?'Lưu thay đổi':'Thêm vào menu'}</button>${m?`<button class="d" onclick="del(${m.id})">Xóa</button><button onclick="ed(null)">Hủy</button>`:''}</div>`})():'')+`<div id="lst"></div>`
+  +(!S.menu.length?'<div class="empty">Menu trống. Bấm “Sửa menu” để thêm món.</div>':'')+(S.edit&&S.menu.length?'<div class="f" style="margin-top:22px"><button class="d" style="flex:1" onclick="delAll()">Xóa toàn bộ menu</button></div>':'');
   drawItems();
   $('#sq').addEventListener('input',e=>{S.q=e.target.value;save();drawItems()});
   $('#so').onclick=()=>{S.sort=S.sort==='az'?'za':S.sort==='za'?'':'az';save();render()};
@@ -303,13 +303,15 @@ function drawItems(){
   const act=S.edit?`ed(${m.id})`:`add(${m.id},1)`;
   const pr=fmt(m.p)+(S.edit?' · bấm để sửa':'');
   const oq=(S.order[m.id]||0)+S.cx.filter(x=>x.mid===m.id).reduce((a,x)=>a+x.q,0),bd=!S.edit&&oq?`<i class="bd">${oq}</i>`:'',mn=!S.edit&&oq?`<i class="mn" role="button" aria-label="Bớt 1" onclick="event.stopPropagation();dec(${m.id})">−</i>`:'';
-  return ls?`<button class="it" onclick="${act}">${avt(m.n)}<div class="t"><b>${esc(m.n)}</b><span>${pr}</span></div>${bd}${mn}</button>`
-  :`<button class="it" onclick="${act}">${avt(m.n)}<b>${esc(m.n)}</b><span>${pr}</span>${bd}${mn}</button>`;
+  const sel=S.edit&&S.editId===m.id?' sel':'';
+  return ls?`<button class="it${sel}" onclick="${act}">${avt(m.n)}<div class="t"><b>${esc(m.n)}</b><span>${pr}</span></div>${bd}${mn}</button>`
+  :`<button class="it${sel}" onclick="${act}">${avt(m.n)}<b>${esc(m.n)}</b><span>${pr}</span>${bd}${mn}</button>`;
  }).join('')+'</div>':(S.menu.length?'<div class="empty">Không tìm thấy món nào.</div>':'');
 }
 function tot(){const c=calc();$('#t1').textContent=fmt(c.sub);$('#t2').textContent='-'+fmt(c.d);$('#t4').textContent=fmt(c.total)}
 function nowStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`}
-function ed(id){S.editId=id;save();render()}
+function ed(id){S.editId=id;save();render();window.scrollTo({top:0,behavior:'smooth'})}
+function delAll(){if(!S.menu.length)return;ask(`Xóa toàn bộ ${S.menu.length} món trong menu? Không thể hoàn tác.`,()=>{S.menu=[];S.order={};S.ov={};S.cx=[];S.editId=null;save();render();toast('Đã xóa toàn bộ menu.')})}
 function del(id){S.menu=S.menu.filter(m=>m.id!==id);delete S.order[id];delete S.ov[id];S.cx=S.cx.filter(x=>x.mid!==id);S.editId=null;save();render()}
 function addm(){const n=$('#an').value.trim(),p=+$('#ap').value;if(!n||!(p>=0)||$('#ap').value==='')return;const m=S.menu.find(x=>x.id===S.editId);const c=+$('#ac').value||0;if(m){m.n=n;m.p=p;m.c=c}else S.menu.push({id:Date.now(),n,p,c});S.editId=null;save();render()}
 $('#shop').addEventListener('input',e=>{S.shop=e.target.value;save()});
@@ -551,12 +553,18 @@ function zipStore(files){
  return new Blob([...ch,...cd,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 const xe=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-function xlsxBlob(rows,note,wd,sn){
- const col=i=>'ABCDEF'[i],enc=new TextEncoder();
+function xlsxBlob(rows,note,wd,sn,dd){
+ const col=i=>'ABCDEFGH'[i],enc=new TextEncoder();
  const cell=(v,r,c)=>{if(v===''||v==null)return'';const ref=col(c)+r;return typeof v==='number'?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
  const all=rows.map((r,i)=>r.slice());if(note)all[0][4]=note;
+ let dvx='';
+ if(dd&&dd.list.length){
+  dd.list.forEach((v,k)=>{const ri=dd.from-1+k;while(all.length<=ri)all.push([]);all[ri][6]=v});
+  all[dd.from-2][6]='Danh sách món (không sửa)';
+  dvx=`<dataValidations count="1"><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="${dd.col}${dd.from}:${dd.col}${dd.to}"><formula1>$G$${dd.from}:$G$${dd.from+dd.list.length-1}</formula1></dataValidation></dataValidations>`;
+ }
  const sd=all.map((r,i)=>`<row r="${i+1}">${r.map((v,c)=>cell(v,i+1,c)).join('')}</row>`).join('');
- const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${wd||'<col min="1" max="1" width="34" customWidth="1"/><col min="2" max="3" width="14" customWidth="1"/><col min="5" max="5" width="48" customWidth="1"/>'}</cols><sheetData>${sd}</sheetData></worksheet>`;
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${wd||'<col min="1" max="1" width="34" customWidth="1"/><col min="2" max="3" width="14" customWidth="1"/><col min="5" max="5" width="48" customWidth="1"/>'}</cols><sheetData>${sd}</sheetData>${dvx}</worksheet>`;
  const F=[
   ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
   ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
@@ -628,32 +636,32 @@ async function outXlsx(blob,name,share){
 const exportMenu=share=>isMgr()&&outXlsx(xlsxBlob(menuRows(),XNOTE),'menu.xlsx',share);
 const sampleMenu=share=>isMgr()&&outXlsx(xlsxBlob(sampleRows(),XNOTE),'menu-mau.xlsx',share);
 /* ===== ĐƠN HÀNG BẰNG EXCEL ===== */
-const OHEAD=['Số lượng','Tên món','Ghi chú'],OW='<col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="3" width="34" customWidth="1"/>';
-const orderRows=()=>{const c=calc();return[['Tên khách hàng',S.cust||''],[],OHEAD,...c.lines.map(l=>[l.q,l.n,l.note||''])]};
-const sampleOrderRows=()=>[['Tên khách hàng',''],[],OHEAD,...S.menu.map(m=>['',m.n,''])];
+const OHEAD=['Số lượng','Tên món','Giá','Ghi chú'],OW='<col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="3" width="14" customWidth="1"/><col min="4" max="4" width="34" customWidth="1"/><col min="7" max="7" width="30" customWidth="1"/>';
+const orderRows=()=>{const c=calc();return[['Tên khách hàng',S.cust||''],[],OHEAD,...c.lines.map(l=>[l.q,l.n,l.p!==l.op?l.p:'',l.note||''])]};
+const SAMPLE_N=60,sampleOrderRows=()=>[['Tên khách hàng',''],[],OHEAD,...Array.from({length:SAMPLE_N},()=>['','','',''])];
 function exportOrder(share){
  if(!calc().lines.length){toast('Chưa có món nào để xuất.');return}
  outXlsx(xlsxBlob(orderRows(),null,OW,'Don hang'),'don-hang.xlsx',share);
 }
-const sampleOrder=share=>{if(!S.menu.length){toast('Menu đang trống.');return}outXlsx(xlsxBlob(sampleOrderRows(),null,OW,'Don hang'),'bang-mon.xlsx',share)};
+const sampleOrder=share=>{if(!S.menu.length){toast('Menu đang trống.');return}outXlsx(xlsxBlob(sampleOrderRows(),null,OW,'Don hang',{col:'B',from:4,to:3+SAMPLE_N,list:S.menu.map(m=>m.n)}),'bang-mon.xlsx',share)};
 const obtn=w=>`<div class="f" style="flex-wrap:wrap"><button class="p" style="flex:1;min-width:46%" onclick="document.getElementById('oin').click()">Nhập đơn Excel</button>${w==='b'?'<button style="flex:1;min-width:46%" onclick="exportOrder(false)">Xuất đơn</button><button style="flex:1;min-width:46%" onclick="exportOrder(true)">Chia sẻ</button>':''}<button style="flex:1;min-width:46%" onclick="sampleOrder(false)">Bảng món Excel</button></div><input type="file" id="oin" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="importOrder(this)">`;
 async function importOrder(inp){
  const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
  let rows;
  try{rows=await xlsxRead(await f.arrayBuffer())}catch(e){toast('Không đọc được file. Hãy dùng file Excel .xlsx.');return}
  const cell=(r,i)=>String(r&&r[i]!=null?r[i]:'').trim();
- let cust='',hi=-1,qi=0,ni=1,ti=2;
+ let cust='',hi=-1,qi=0,ni=1,ti=3,pi=2;
  for(let i=0;i<rows.length&&hi<0;i++){
   const r=rows[i]||[],h=Array.from(r,x=>vn(x||''));
   const ki=h.findIndex(x=>x.includes('khach'));
   if(ki>=0&&!cust){for(let j=ki+1;j<h.length;j++){const v=cell(r,j);if(v){cust=v;break}}}
-  const q=h.findIndex(x=>x.includes('so luong')),n=h.findIndex(x=>x.includes('ten mon')),t=h.findIndex(x=>x.includes('ghi chu'));
-  if(q>=0&&n>=0){hi=i;qi=q;ni=n;ti=t>=0?t:-1}
+  const q=h.findIndex(x=>x.includes('so luong')),n=h.findIndex(x=>x.includes('ten mon')),t=h.findIndex(x=>x.includes('ghi chu')),pc=h.findIndex(x=>/^gia\b/.test(x.trim()));
+  if(q>=0&&n>=0){hi=i;qi=q;ni=n;ti=t>=0?t:-1;pi=pc}
  }
  const items=[],miss=[];let bad=0;
  rows.slice(hi+1).forEach(r=>{
-  const name=cell(r,ni),qs=cell(r,qi),note=ti>=0?cell(r,ti):'';
-  if(!name&&!qs&&!note)return;
+  const name=cell(r,ni),qs=cell(r,qi),note=ti>=0?cell(r,ti):'',ps=pi>=0?cell(r,pi):'';
+  if(!name&&!qs&&!note&&!ps)return;
   if(!name){bad++;return}
   if(qs==='')return;
   const q=Math.round(+qs.replace(',','.'));
@@ -662,13 +670,22 @@ async function importOrder(inp){
   let m=S.menu.find(x=>vn(x.n)===key);
   if(!m){const c=S.menu.filter(x=>vn(x.n).includes(key)||key.includes(vn(x.n)));if(c.length===1)m=c[0]}
   if(!m){if(!miss.includes(name))miss.push(name);return}
-  items.push({m,q,note});
+  let price=null;
+  if(ps!==''){
+   let t=ps.toLowerCase().replace(/\s|đ|vnd|vnđ|d$/g,''),k=/k$/.test(t);if(k)t=t.slice(0,-1);
+   t=t.replace(/[.,](?=\d{3}(\D|$))/g,'').replace(',','.');
+   let v=+t;if(k)v*=1000;
+   if(!/^[\d.]+$/.test(t)||!isFinite(v)||v<0){bad++;return}
+   price=Math.round(v);
+  }
+  items.push({m,q,note,price});
  });
  if(!items.length){toast(miss.length?'Không có món nào khớp menu: '+miss.join(', '):'Không có dòng hợp lệ trong file (cần cột Số lượng và Tên món).');return}
  const cnt=items.reduce((a,i)=>a+i.q,0);
  ask(`Thêm ${items.length} dòng (${cnt} món) vào hóa đơn${cust?', khách: '+cust:''}.${miss.length?' Không tìm thấy trong menu nên bỏ qua: '+miss.join(', ')+'.':''}${bad?' Bỏ qua '+bad+' dòng lỗi.':''}`,()=>{
   items.forEach(i=>{
-   if(i.note){S.cx.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),mid:i.m.id,n:i.m.n,op:i.m.p,c:i.m.c||0,p:(S.ov[i.m.id]||{}).p!=null?S.ov[i.m.id].p:i.m.p,q:i.q,note:i.note,tp:{}})}
+   const diff=i.price!=null&&i.price!==i.m.p;
+   if(i.note||diff){S.cx.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),mid:i.m.id,n:i.m.n,op:i.m.p,c:i.m.c||0,p:diff?i.price:((S.ov[i.m.id]||{}).p!=null?S.ov[i.m.id].p:i.m.p),q:i.q,note:i.note||'',tp:{}})}
    else S.order[i.m.id]=(S.order[i.m.id]||0)+i.q;
   });
   if(cust)S.cust=cust;
