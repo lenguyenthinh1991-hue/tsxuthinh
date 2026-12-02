@@ -221,7 +221,7 @@ const DEF={"shop":"Xù milktea","menu":[{"id":1,"n":"Cà phê đen","p":25000},{
 let S={shop:DEF.shop,view:'sell',edit:false,table:'',disc:0,dt:'%',vat:0,order:{},inv:[],seq:0,F:{t:'today',s:'all',a:'',b:''},menu:DEF.menu.map(m=>({...m})),role:'',sid:'',name:'',staff:[],ov:{},cx:[],tops:[],mpin:'1991',qrOn:false,tbn:'',tk:false,code:'',dev:null,pq:{},cu:0,addr:'',phone:'',ts:0};
 try{const d=JSON.parse(localStorage.getItem('fbpos'));if(d)Object.assign(S,d)}catch(e){}
 if(DEF.snap&&(DEF.ts||0)>(S.ts||0)){Object.assign(S,JSON.parse(JSON.stringify(DEF.snap)));S.ts=DEF.ts}
-S.role='';S.sid='';S.name='';if(!Array.isArray(S.staff))S.staff=[];if(!S.ov||typeof S.ov!=='object')S.ov={};if(!Array.isArray(S.cx))S.cx=[];if(!Array.isArray(S.tops))S.tops=[];if(!S.pq||typeof S.pq!=='object')S.pq={};if(S.dev==null)S.dev=Math.floor(Math.random()*10);
+if(S.role!=='manager'&&S.role!=='staff'){S.role='';S.sid='';S.name=''}if(!Array.isArray(S.staff))S.staff=[];if(!S.ov||typeof S.ov!=='object')S.ov={};if(!Array.isArray(S.cx))S.cx=[];if(!Array.isArray(S.tops))S.tops=[];if(!S.pq||typeof S.pq!=='object')S.pq={};if(S.dev==null)S.dev=Math.floor(Math.random()*10);
 const save=()=>{S.ts=Date.now();try{localStorage.setItem('fbpos',JSON.stringify(S))}catch(e){}syncHook()};
 function calc(){
  const lines=[];
@@ -638,7 +638,8 @@ const sampleMenu=share=>isMgr()&&outXlsx(xlsxBlob(sampleRows(),XNOTE),'menu-mau.
 /* ===== ĐƠN HÀNG BẰNG EXCEL ===== */
 const OHEAD=['Số lượng','Tên món','Giá','Ghi chú'],OW='<col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="3" width="14" customWidth="1"/><col min="4" max="4" width="34" customWidth="1"/><col min="7" max="7" width="30" customWidth="1"/>';
 const orderRows=()=>{const c=calc();return[['Tên khách hàng',S.cust||''],[],OHEAD,...c.lines.map(l=>[l.q,l.n,l.p!==l.op?l.p:'',l.note||''])]};
-const SAMPLE_N=60,sampleOrderRows=()=>[['Tên khách hàng',''],[],OHEAD,...Array.from({length:SAMPLE_N},()=>['','','',''])];
+const todayVN=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()};
+const SAMPLE_N=60,sampleOrderRows=()=>[['Tên khách hàng',''],['Ngày tháng năm',todayVN()],OHEAD,...Array.from({length:SAMPLE_N},()=>['','','',''])];
 function exportOrder(share){
  if(!calc().lines.length){toast('Chưa có món nào để xuất.');return}
  outXlsx(xlsxBlob(orderRows(),null,OW,'Don hang'),'don-hang.xlsx',share);
@@ -650,13 +651,23 @@ async function importOrder(inp){
  let rows;
  try{rows=await xlsxRead(await f.arrayBuffer())}catch(e){toast('Không đọc được file. Hãy dùng file Excel .xlsx.');return}
  const cell=(r,i)=>String(r&&r[i]!=null?r[i]:'').trim();
- let cust='',hi=-1,qi=0,ni=1,ti=3,pi=2;
+ let cust='',hi=-1,qi=0,ni=1,ti=3,pi=2,dstr='';
  for(let i=0;i<rows.length&&hi<0;i++){
   const r=rows[i]||[],h=Array.from(r,x=>vn(x||''));
   const ki=h.findIndex(x=>x.includes('khach'));
   if(ki>=0&&!cust){for(let j=ki+1;j<h.length;j++){const v=cell(r,j);if(v){cust=v;break}}}
+  const di=h.findIndex(x=>x.startsWith('ngay'));
+  if(di>=0&&!dstr){for(let j=di+1;j<h.length;j++){const v=cell(r,j);if(v){dstr=v;break}}}
   const q=h.findIndex(x=>x.includes('so luong')),n=h.findIndex(x=>x.includes('ten mon')),t=h.findIndex(x=>x.includes('ghi chu')),pc=h.findIndex(x=>/^gia\b/.test(x.trim()));
   if(q>=0&&n>=0){hi=i;qi=q;ni=n;ti=t>=0?t:-1;pi=pc}
+ }
+ let when='';
+ if(dstr){
+  const p2=n=>String(n).padStart(2,'0');let y,mo,d,m1;
+  if(m1=dstr.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/)){d=+m1[1];mo=+m1[2];y=+m1[3]}
+  else if(m1=dstr.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)){y=+m1[1];mo=+m1[2];d=+m1[3]}
+  else if(/^\d{5}(\.\d+)?$/.test(dstr)){const t=new Date(Date.UTC(1899,11,30)+Math.floor(+dstr)*864e5);y=t.getUTCFullYear();mo=t.getUTCMonth()+1;d=t.getUTCDate()}
+  if(y&&mo>=1&&mo<=12&&d>=1&&d<=31)when=`${y}-${p2(mo)}-${p2(d)}T${(S.time||nowStr()).slice(11,16)}`;
  }
  const items=[],miss=[];let bad=0;
  rows.slice(hi+1).forEach(r=>{
@@ -682,13 +693,14 @@ async function importOrder(inp){
  });
  if(!items.length){toast(miss.length?'Không có món nào khớp menu: '+miss.join(', '):'Không có dòng hợp lệ trong file (cần cột Số lượng và Tên món).');return}
  const cnt=items.reduce((a,i)=>a+i.q,0);
- ask(`Thêm ${items.length} dòng (${cnt} món) vào hóa đơn${cust?', khách: '+cust:''}.${miss.length?' Không tìm thấy trong menu nên bỏ qua: '+miss.join(', ')+'.':''}${bad?' Bỏ qua '+bad+' dòng lỗi.':''}`,()=>{
+ ask(`Thêm ${items.length} dòng (${cnt} món) vào hóa đơn${cust?', khách: '+cust:''}${when?', ngày '+when.slice(8,10)+'/'+when.slice(5,7)+'/'+when.slice(0,4):''}.${miss.length?' Không tìm thấy trong menu nên bỏ qua: '+miss.join(', ')+'.':''}${bad?' Bỏ qua '+bad+' dòng lỗi.':''}`,()=>{
   items.forEach(i=>{
    const diff=i.price!=null&&i.price!==i.m.p;
    if(i.note||diff){S.cx.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),mid:i.m.id,n:i.m.n,op:i.m.p,c:i.m.c||0,p:diff?i.price:((S.ov[i.m.id]||{}).p!=null?S.ov[i.m.id].p:i.m.p),q:i.q,note:i.note||'',tp:{}})}
    else S.order[i.m.id]=(S.order[i.m.id]||0)+i.q;
   });
   if(cust)S.cust=cust;
+  if(when)S.time=when;
   S.view='bill';save();render();toast(`Đã thêm ${cnt} món vào hóa đơn.`);
  });
 }
