@@ -163,7 +163,7 @@ function render(){
  $('#tg').className=S.view==='bill'?'d':'';
  const a=$('#app');
  if(S.view==='sell'){
-  a.innerHTML=`<div class="f tb"><input id="sq" type="search" placeholder="Tìm món..." value="${esc(S.q||'')}" aria-label="Tìm món"><button id="so" aria-label="Sắp xếp">${S.sort==='az'?'A→Z':S.sort==='za'?'Z→A':'Sắp xếp'}</button><button id="lv" aria-label="Đổi kiểu xem">${S.lay==='ls'?'▦':'☰'}</button></div><div id="lst"></div>`
+  a.innerHTML=`<div class="f tb"><input id="sq" type="search" placeholder="Tìm món..." value="${esc(S.q||'')}" aria-label="Tìm món"><button id="so" aria-label="Sắp xếp">${S.sort==='az'?'A→Z':S.sort==='za'?'Z→A':'Sắp xếp'}</button><button id="lv" aria-label="Đổi kiểu xem">${S.lay==='ls'?'▦':'☰'}</button></div>${S.edit?'':obtn('s')}<div id="lst"></div>`
   +(S.edit?(()=>{const m=S.menu.find(x=>x.id===S.editId);return `<h2>${m?'Sửa món':'Thêm món mới'}</h2><div class="f"><input id="an" placeholder="Tên món" value="${m?esc(m.n):''}" autocomplete="off"></div><div class="f"><input id="ap" type="number" inputmode="numeric" placeholder="Giá bán" value="${m?m.p:''}"><input id="ac" type="number" inputmode="numeric" placeholder="Giá vốn" value="${m&&m.c?m.c:''}"></div><div class="f"><button class="p" onclick="addm()" style="flex:1">${m?'Lưu thay đổi':'Thêm vào menu'}</button>${m?`<button class="d" onclick="del(${m.id})">Xóa</button><button onclick="ed(null)">Hủy</button>`:''}</div>`})():'')
   +(!S.menu.length?'<div class="empty">Menu trống. Bấm “Sửa menu” để thêm món.</div>':'');
   drawItems();
@@ -173,7 +173,7 @@ function render(){
  }else if(S.view==='bill'){
   if(!S.time)S.time=nowStr();
   const c=calc();
-  a.innerHTML=(c.lines.length?c.lines.map(l=>`<div class="row" style="border-bottom:0;padding-bottom:6px"><div class="n">${esc(l.n)}<small>Giá gốc ${fmt(l.op)}</small></div><div class="q"><button onclick="qty('${l.k}',-1)">−</button><b>${l.q}</b><button onclick="qty('${l.k}',1)">+</button></div><b id="lt_${l.k}" style="min-width:84px;text-align:right">${fmt(l.t)}</b></div><div class="f" style="margin:0 0 8px"><input type="number" inputmode="numeric" value="${l.p}" style="width:104px;flex:none" aria-label="Giá" oninput="setP('${l.k}',this.value)"><input value="${esc(l.note)}" placeholder="Ghi chú (vd: ít ngọt)" style="flex:1;min-width:0" oninput="setN('${l.k}',this.value)">${l.q>1?`<button style="flex:none;white-space:nowrap" onclick="spl('${l.k}')">Tách 1</button>`:''}</div><div class="f" style="margin:0 0 8px;flex-wrap:wrap">${QN.map(t=>`<button class="chip${(l.note||'').split(/\s*,\s*/).some(x=>x.trim().toLowerCase()===t)?' on':''}" onclick="qn('${l.k}','${t}')">${t}</button>`).join('')}</div><div class="f" style="margin:0 0 6px;padding-bottom:12px;border-bottom:1px solid var(--ln);flex-wrap:wrap;align-items:center">${l.tp.map(t=>`<span style="background:var(--sf);border:1px solid var(--ln);border-radius:999px;padding:6px 10px;font-size:13px">+ ${esc(t.n)}${t.q>1?' ×'+t.q:''} (${fmt(t.p*t.q)})</span>`).join('')}<button style="flex:none;white-space:nowrap" onclick="tpPick('${l.k}')">+ Topping</button></div>`).join(''):'<div class="empty">Chưa có món nào.</div>')
+  a.innerHTML=obtn('b')+(c.lines.length?c.lines.map(l=>`<div class="row" style="border-bottom:0;padding-bottom:6px"><div class="n">${esc(l.n)}<small>Giá gốc ${fmt(l.op)}</small></div><div class="q"><button onclick="qty('${l.k}',-1)">−</button><b>${l.q}</b><button onclick="qty('${l.k}',1)">+</button></div><b id="lt_${l.k}" style="min-width:84px;text-align:right">${fmt(l.t)}</b></div><div class="f" style="margin:0 0 8px"><input type="number" inputmode="numeric" value="${l.p}" style="width:104px;flex:none" aria-label="Giá" oninput="setP('${l.k}',this.value)"><input value="${esc(l.note)}" placeholder="Ghi chú (vd: ít ngọt)" style="flex:1;min-width:0" oninput="setN('${l.k}',this.value)">${l.q>1?`<button style="flex:none;white-space:nowrap" onclick="spl('${l.k}')">Tách 1</button>`:''}</div><div class="f" style="margin:0 0 8px;flex-wrap:wrap">${QN.map(t=>`<button class="chip${(l.note||'').split(/\s*,\s*/).some(x=>x.trim().toLowerCase()===t)?' on':''}" onclick="qn('${l.k}','${t}')">${t}</button>`).join('')}</div><div class="f" style="margin:0 0 6px;padding-bottom:12px;border-bottom:1px solid var(--ln);flex-wrap:wrap;align-items:center">${l.tp.map(t=>`<span style="background:var(--sf);border:1px solid var(--ln);border-radius:999px;padding:6px 10px;font-size:13px">+ ${esc(t.n)}${t.q>1?' ×'+t.q:''} (${fmt(t.p*t.q)})</span>`).join('')}<button style="flex:none;white-space:nowrap" onclick="tpPick('${l.k}')">+ Topping</button></div>`).join(''):'<div class="empty">Chưa có món nào.</div>')
   +`<h2>Khách hàng</h2><input id="cu" value="${esc(S.cust||'')}" placeholder="Tên khách hàng"><h2>Bàn</h2><div class="f" style="margin-top:0;align-items:center"><input id="tbn" type="number" inputmode="numeric" min="1" placeholder="Số bàn" value="${esc(S.tbn||'')}" ${S.tk?'disabled':''} style="flex:1;min-width:0"><label class="ck${S.tbn?' off':''}" id="tkl"><input type="checkbox" id="tk" ${S.tk?'checked':''} ${S.tbn?'disabled':''}>Mang đi</label></div><h2>Ngày giờ</h2><div class="f" style="margin-top:0"><input id="tm" type="datetime-local" value="${S.time}"><button id="nw" style="white-space:nowrap">Bây giờ</button></div><h2>Giảm giá</h2>
   <div class="f"><input id="ds" type="number" inputmode="decimal" value="${S.disc||''}" placeholder="Giảm giá"><select id="dt" style="width:90px"><option ${S.dt==='%'?'selected':''}>%</option><option ${S.dt==='đ'?'selected':''}>đ</option></select></div>
   <div style="margin-top:14px"><div class="tt"><span>Tạm tính</span><span id="t1"></span></div><div class="tt"><span>Giảm giá</span><span id="t2"></span></div><div class="tt g"><span>Tổng cộng</span><span id="t4"></span></div></div><div class="f"><button id="qrb" style="flex:1">Mã QR chuyển khoản</button></div>`;
@@ -449,16 +449,16 @@ function zipStore(files){
  return new Blob([...ch,...cd,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 const xe=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-function xlsxBlob(rows,note){
+function xlsxBlob(rows,note,wd,sn){
  const col=i=>'ABCDEF'[i],enc=new TextEncoder();
  const cell=(v,r,c)=>{if(v===''||v==null)return'';const ref=col(c)+r;return typeof v==='number'?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
  const all=rows.map((r,i)=>r.slice());if(note)all[0][4]=note;
  const sd=all.map((r,i)=>`<row r="${i+1}">${r.map((v,c)=>cell(v,i+1,c)).join('')}</row>`).join('');
- const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="3" width="14" customWidth="1"/><col min="5" max="5" width="48" customWidth="1"/></cols><sheetData>${sd}</sheetData></worksheet>`;
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${wd||'<col min="1" max="1" width="34" customWidth="1"/><col min="2" max="3" width="14" customWidth="1"/><col min="5" max="5" width="48" customWidth="1"/>'}</cols><sheetData>${sd}</sheetData></worksheet>`;
  const F=[
   ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
   ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-  ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Menu" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+  ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xe(sn||'Menu')+'" sheetId="1" r:id="rId1"/></sheets></workbook>'],
   ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
   ['xl/worksheets/sheet1.xml',sheet]
  ].map(([name,t])=>({name,data:enc.encode(t)}));
@@ -525,6 +525,54 @@ async function outXlsx(blob,name,share){
 }
 const exportMenu=share=>isMgr()&&outXlsx(xlsxBlob(menuRows(),XNOTE),'menu.xlsx',share);
 const sampleMenu=share=>isMgr()&&outXlsx(xlsxBlob(sampleRows(),XNOTE),'menu-mau.xlsx',share);
+/* ===== ĐƠN HÀNG BẰNG EXCEL ===== */
+const OHEAD=['Số lượng','Tên món','Ghi chú'],OW='<col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="3" width="34" customWidth="1"/>';
+const orderRows=()=>{const c=calc();return[['Tên khách hàng',S.cust||''],[],OHEAD,...c.lines.map(l=>[l.q,l.n,l.note||''])]};
+const sampleOrderRows=()=>[['Tên khách hàng',''],[],OHEAD,...S.menu.map(m=>['',m.n,''])];
+function exportOrder(share){
+ if(!calc().lines.length){toast('Chưa có món nào để xuất.');return}
+ outXlsx(xlsxBlob(orderRows(),null,OW,'Don hang'),'don-hang.xlsx',share);
+}
+const sampleOrder=share=>{if(!S.menu.length){toast('Menu đang trống.');return}outXlsx(xlsxBlob(sampleOrderRows(),null,OW,'Don hang'),'bang-mon.xlsx',share)};
+const obtn=w=>`<div class="f" style="flex-wrap:wrap"><button class="p" style="flex:1;min-width:46%" onclick="document.getElementById('oin').click()">Nhập đơn Excel</button>${w==='b'?'<button style="flex:1;min-width:46%" onclick="exportOrder(false)">Xuất đơn</button><button style="flex:1;min-width:46%" onclick="exportOrder(true)">Chia sẻ</button>':''}<button style="flex:1;min-width:46%" onclick="sampleOrder(false)">Bảng món Excel</button></div><input type="file" id="oin" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="importOrder(this)">`;
+async function importOrder(inp){
+ const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+ let rows;
+ try{rows=await xlsxRead(await f.arrayBuffer())}catch(e){toast('Không đọc được file. Hãy dùng file Excel .xlsx.');return}
+ const cell=(r,i)=>String(r&&r[i]!=null?r[i]:'').trim();
+ let cust='',hi=-1,qi=0,ni=1,ti=2;
+ for(let i=0;i<rows.length&&hi<0;i++){
+  const r=rows[i]||[],h=Array.from(r,x=>vn(x||''));
+  const ki=h.findIndex(x=>x.includes('khach'));
+  if(ki>=0&&!cust){for(let j=ki+1;j<h.length;j++){const v=cell(r,j);if(v){cust=v;break}}}
+  const q=h.findIndex(x=>x.includes('so luong')),n=h.findIndex(x=>x.includes('ten mon')),t=h.findIndex(x=>x.includes('ghi chu'));
+  if(q>=0&&n>=0){hi=i;qi=q;ni=n;ti=t>=0?t:-1}
+ }
+ const items=[],miss=[];let bad=0;
+ rows.slice(hi+1).forEach(r=>{
+  const name=cell(r,ni),qs=cell(r,qi),note=ti>=0?cell(r,ti):'';
+  if(!name&&!qs&&!note)return;
+  if(!name){bad++;return}
+  if(qs==='')return;
+  const q=Math.round(+qs.replace(',','.'));
+  if(!(q>0)){bad++;return}
+  const key=vn(name);
+  let m=S.menu.find(x=>vn(x.n)===key);
+  if(!m){const c=S.menu.filter(x=>vn(x.n).includes(key)||key.includes(vn(x.n)));if(c.length===1)m=c[0]}
+  if(!m){if(!miss.includes(name))miss.push(name);return}
+  items.push({m,q,note});
+ });
+ if(!items.length){toast(miss.length?'Không có món nào khớp menu: '+miss.join(', '):'Không có dòng hợp lệ trong file (cần cột Số lượng và Tên món).');return}
+ const cnt=items.reduce((a,i)=>a+i.q,0);
+ ask(`Thêm ${items.length} dòng (${cnt} món) vào hóa đơn${cust?', khách: '+cust:''}.${miss.length?' Không tìm thấy trong menu nên bỏ qua: '+miss.join(', ')+'.':''}${bad?' Bỏ qua '+bad+' dòng lỗi.':''}`,()=>{
+  items.forEach(i=>{
+   if(i.note){S.cx.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),mid:i.m.id,n:i.m.n,op:i.m.p,c:i.m.c||0,p:(S.ov[i.m.id]||{}).p!=null?S.ov[i.m.id].p:i.m.p,q:i.q,note:i.note,tp:{}})}
+   else S.order[i.m.id]=(S.order[i.m.id]||0)+i.q;
+  });
+  if(cust)S.cust=cust;
+  S.view='bill';save();render();toast(`Đã thêm ${cnt} món vào hóa đơn.`);
+ });
+}
 async function importMenu(inp){
  const f=inp.files&&inp.files[0];inp.value='';if(!f||!isMgr())return;
  let rows;
@@ -559,7 +607,8 @@ async function importMenu(inp){
 const FB_CONFIG={apiKey:"AIzaSyCY4Aet_9tTArK7uuEekLw1i3A7ohLx1f8",authDomain:"tsxu-9b63f.firebaseapp.com",projectId:"tsxu-9b63f",storageBucket:"tsxu-9b63f.firebasestorage.app",messagingSenderId:"965418342999",appId:"1:965418342999:web:27398a7c521726f69b2112"};
 if(!FB_CONFIG.projectId){try{Object.assign(FB_CONFIG,JSON.parse(localStorage.getItem('fbcfg')||'{}'))}catch(e){}}
 const QP=(new URLSearchParams(location.search).get('q')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');
-if(QP.length>=8&&FB_CONFIG.projectId&&S.code&&S.code!==QP)S.code='';
+const SHOP_CODE='01081991';
+if(SHOP_CODE){if(S.code&&S.code!==SHOP_CODE)S.code=''}else if(QP.length>=8&&FB_CONFIG.projectId&&S.code&&S.code!==QP)S.code='';
 let autoQ=false,fdb=null,fok=false,ferr='',unsubs=[],applying=false,lastCfg='',ctm=null;const infl={};
 const CFGK=['shop','addr','phone','menu','tops','staff','mpin','qrOn'];
 const cl=x=>JSON.parse(JSON.stringify(x));
@@ -655,8 +704,8 @@ function initFB(){
  }catch(e){ferr=String(e);fdb=null}
 }
 const waitAuth=ms=>new Promise(res=>{const t0=Date.now(),f=()=>{if(fok)res(true);else if(Date.now()-t0>ms)res(false);else setTimeout(f,100)};f()});
-async function connectCode(){
- const c=normCode($('#lc').value),m=$('#lmsg');
+async function connectCode(c0){
+ const c=normCode(typeof c0==='string'?c0:$('#lc').value),m=$('#lmsg');
  if(c.length<8){m.textContent='Mã quán cần ít nhất 8 ký tự (chữ không dấu, số, - hoặc _).';return}
  m.style.color='var(--mu)';m.textContent='Đang kết nối…';
  if(!(await waitAuth(8000))||!fdb){m.style.color='var(--wr)';m.textContent=errText()||'Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';return}
@@ -689,13 +738,13 @@ function setDot(){
  const e=$('#sst');if(e)e.textContent=stText();
 }
 function copyLink(){
- const u=location.href.split('#')[0].split('?')[0]+'?q='+S.code;
+ const u=location.href.split('#')[0].split('?')[0]+(SHOP_CODE?'':'?q='+S.code);
  if(location.protocol==='file:'){toast('Hãy mở app từ địa chỉ web (đã đưa lên hosting) rồi bấm lại để lấy link đúng.');return}
  try{navigator.clipboard.writeText(u).then(()=>toast('Đã sao chép link. Gửi cho nhân viên mở trên điện thoại.'),()=>toast(u))}catch(e){toast(u)}
 }
 function syncBlock(o){
  if(!FB_CONFIG.projectId)return o?`<h2>Đồng bộ nhiều máy</h2><p style="color:var(--mu);font-size:13px;margin-top:0">Chưa bật. Bật để quản lý xem được hóa đơn của mọi nhân viên trên máy của mình.</p>${cfgPasteHtml()}`:'';
- return `<div class="tt"><span>Đồng bộ</span><span id="sst"></span></div>${o&&S.code?`<div class="tt"><span>Mã quán</span><span>${esc(S.code)}</span></div><div class="f"><button style="flex:1" onclick="copyLink()">Sao chép link cho nhân viên</button></div>`:''}`;
+ return `<div class="tt"><span>Đồng bộ</span><span id="sst"></span></div>${o&&S.code?`${SHOP_CODE?'':`<div class="tt"><span>Mã quán</span><span>${esc(S.code)}</span></div>`}<div class="f"><button style="flex:1" onclick="copyLink()">Sao chép link cho nhân viên</button></div>`:''}`;
 }
 function cfgPasteHtml(){
  return `<p style="color:var(--mu);font-size:13px">Dán đoạn <b>firebaseConfig</b> lấy từ Firebase Console (Project settings → Your apps) vào ô dưới.</p><textarea id="fcf" rows="6" style="width:100%;font:13px/1.4 ui-monospace,monospace;background:var(--sf);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:10px" placeholder='const firebaseConfig = {\n  apiKey: "...",\n  authDomain: "...",\n  projectId: "...",\n  appId: "..."\n};'></textarea><div class="f"><button class="p" id="fcs" style="flex:1">Lưu cấu hình</button></div><p id="fcm" style="color:var(--wr);font-size:13px"></p>`;
@@ -909,6 +958,12 @@ const needLogin=()=>!S.role;
 let LM='mgr';
 function viewLogin(){
  const a=$('#app'),cfg=!!FB_CONFIG.projectId;
+ if(cfg&&!S.code&&SHOP_CODE){
+  const ok=typeof firebase!=='undefined';
+  a.innerHTML=`<div style="margin-top:36px;text-align:center"><h1 style="font-size:22px">${esc(S.shop)}</h1><p style="color:var(--mu);margin:4px 0 20px">${ok?'Đang kết nối…':'Cần có mạng để kết nối lần đầu. Hãy bật mạng rồi mở lại.'}</p></div><p id="lmsg" style="color:var(--wr);font-size:13px;min-height:1.2em;text-align:center"></p>${ok?'<div class="f"><button id="lgo" style="flex:1">Thử lại</button></div>':''}`;
+  if(ok){$('#lgo').onclick=()=>connectCode(SHOP_CODE);if(!autoQ){autoQ=true;connectCode(SHOP_CODE)}}
+  return;
+ }
  if(cfg&&!S.code){
   const ok=typeof firebase!=='undefined';
   a.innerHTML=`<div style="margin-top:36px;text-align:center"><h1 style="font-size:22px">${esc(S.shop)}</h1><p style="color:var(--mu);margin:4px 0 20px">${ok?'Nhập mã quán để kết nối (chỉ làm một lần trên mỗi máy)':'Cần có mạng để kết nối lần đầu. Hãy bật mạng rồi mở lại.'}</p></div>
@@ -919,11 +974,11 @@ function viewLogin(){
  a.innerHTML=`<div style="margin-top:36px;text-align:center"><h1 style="font-size:22px">${esc(S.shop)}</h1><p style="color:var(--mu);margin:4px 0 20px">Nhập mã PIN để đăng nhập</p></div>
  <div class="f"><input id="lpw" type="password" inputmode="numeric" placeholder="Mã PIN" autocomplete="off" style="text-align:center;font-size:22px;letter-spacing:6px"></div>
  <div class="f"><button class="p" id="lgo" style="flex:1">Đăng nhập</button></div><p id="lmsg" style="color:var(--wr);font-size:13px;min-height:1.2em;text-align:center"></p>
- <p style="text-align:center;font-size:13px;color:var(--mu)">${cfg?'<a href="#" id="lchg" style="color:var(--mu)">Đổi mã quán</a>':'<a href="#" id="lcf" style="color:var(--mu)">Bật đồng bộ nhiều máy</a>'}</p>`;
+ <p style="text-align:center;font-size:13px;color:var(--mu)">${cfg?(SHOP_CODE?'':'<a href="#" id="lchg" style="color:var(--mu)">Đổi mã quán</a>'):'<a href="#" id="lcf" style="color:var(--mu)">Bật đồng bộ nhiều máy</a>'}</p>`;
  $('#lgo').onclick=doLogin;
  $('#lpw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
  $('#lpw').addEventListener('input',()=>{const v=$('#lpw').value.trim();if(v&&(v===S.mpin||S.staff.some(x=>x.p===v)))doLogin()});
- if(cfg)$('#lchg').onclick=e=>{e.preventDefault();stopSync();S.code='';autoQ=true;save();render()};
+ if(cfg&&!SHOP_CODE)$('#lchg').onclick=e=>{e.preventDefault();stopSync();S.code='';autoQ=true;save();render()};
  else $('#lcf').onclick=e=>{e.preventDefault();$('#app').innerHTML=cfgPasteHtml()+'<div class="f"><button style="flex:1" id="lcb">Quay lại</button></div>';cfgPasteBind();$('#lcb').onclick=()=>render()};
 }
 function doLogin(){
