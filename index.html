@@ -609,7 +609,7 @@ if(!FB_CONFIG.projectId){try{Object.assign(FB_CONFIG,JSON.parse(localStorage.get
 const QP=(new URLSearchParams(location.search).get('q')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');
 const SHOP_CODE='01081991';
 if(SHOP_CODE){if(S.code&&S.code!==SHOP_CODE)S.code=''}else if(QP.length>=8&&FB_CONFIG.projectId&&S.code&&S.code!==QP)S.code='';
-let autoQ=false,fdb=null,fok=false,ferr='',unsubs=[],applying=false,lastCfg='',ctm=null;const infl={};
+let DIAG='';let autoQ=false,fdb=null,fok=false,ferr='',unsubs=[],applying=false,lastCfg='',ctm=null;const infl={};
 const CFGK=['shop','addr','phone','menu','tops','staff','mpin','qrOn'];
 const cl=x=>JSON.parse(JSON.stringify(x));
 const normCode=v=>String(v||'').trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
@@ -659,10 +659,19 @@ function flush(){
  });
  setDot();
 }
+async function diagAuth(){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+ try{
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+FB_CONFIG.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}',signal:c.signal});
+  const j=await r.json().catch(()=>({}));
+  DIAG=r.ok?'Máy chủ Google trả lời bình thường, lỗi nằm ở trình duyệt (bộ nhớ đầy hoặc tiện ích chặn).':'Máy chủ Google báo lỗi '+r.status+': '+((j.error&&j.error.message)||'');
+ }catch(e){DIAG='Không tới được máy chủ đăng nhập của Google (mạng, VPN, DNS hoặc tiện ích chặn).'}
+ clearTimeout(t);setDot();
+}
 async function syncNow(){
  if(!fdb||!S.code){toast('Chưa kết nối.');return}
  toast('Đang đồng bộ…');
- if(!(await waitAuth(8000))){toast(errText()||'Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');return}
+ if(!(await waitAuth(8000))){if(!DIAG)diagAuth();toast(errText()||DIAG||'Chưa kết nối được máy chủ. Đang kiểm tra nguyên nhân, bấm lại sau vài giây.');return}
  try{
   let q=shopRef().collection('inv');if(!isMgr())q=q.where('sid','==',S.sid);
   const sn=await q.get({source:'server'});let n=0;
@@ -712,8 +721,13 @@ function initFB(){
   firebase.initializeApp(FB_CONFIG);fdb=firebase.firestore();
   try{fdb.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
   try{fdb.enablePersistence({synchronizeTabs:false}).catch(()=>{})}catch(e){}
-  firebase.auth().onAuthStateChanged(u=>{fok=!!u;setDot();if(u&&S.role&&S.code)startSync()});
-  firebase.auth().signInAnonymously().catch(e=>{fok=false;ferr=e.code||String(e);setDot()});
+  const au=firebase.auth();
+  au.onAuthStateChanged(u=>{fok=!!u;if(u){ferr='';DIAG=''}setDot();if(u&&S.role&&S.code)startSync()});
+  const si=()=>au.signInAnonymously().catch(e=>{fok=false;ferr=e.code||String(e);setDot()});
+  let pr=Promise.resolve();
+  try{if(firebase.auth.Auth&&firebase.auth.Auth.Persistence)pr=au.setPersistence(firebase.auth.Auth.Persistence.NONE).catch(()=>{})}catch(e){}
+  pr.then(si);
+  let tries=0;const rt=setInterval(()=>{if(fok||tries>=10){clearInterval(rt);return}tries++;si();if(tries===2)diagAuth()},8000);
  }catch(e){ferr=String(e);fdb=null}
 }
 const waitAuth=ms=>new Promise(res=>{const t0=Date.now(),f=()=>{if(fok)res(true);else if(Date.now()-t0>ms)res(false);else setTimeout(f,100)};f()});
@@ -740,7 +754,7 @@ function stText(){
  if(typeof firebase==='undefined')return'Không tải được thư viện (kiểm tra mạng)';
  if(!S.code)return'Chưa nhập mã quán';
  if(ferr&&!fok)return errText();
- if(!fok)return'Đang kết nối…';
+ if(!fok)return'Đang kết nối…'+(DIAG?' '+DIAG:'');
  if(ferr&&/permission/i.test(ferr))return errText();
  const n=Object.keys(S.pq).length;
  return n?`Đang chờ đồng bộ ${n} hóa đơn${navigator.onLine?'':' (mất mạng)'}`:'Đã đồng bộ ✓';
