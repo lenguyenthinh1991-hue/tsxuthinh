@@ -323,7 +323,7 @@ const fbar=()=>`<div class="fb"><div>${SL[S.F.s]} : <b>${esc(tl())}</b></div><bu
 function viewInv(){
  if(S.invId){const i=getInv(S.invId);if(i)return detail(i);S.invId=null}
  const L=flt();
- $('#app').innerHTML=fbar()+(L.length?L.map(i=>{const s=sOf(i);return `<button class="iv" onclick="oi(${i.id})"><div class="t"><b>${esc(i.no)}</b><span>${esc(dtf(i.time))}${i.cust?' · '+esc(i.cust):''}${i.table?' · '+esc(i.table):''}${isMgr()&&i.by?' · '+esc(i.by):''}</span></div><div class="r"><b>${fmt(i.total)}</b><em class="st ${s}">${SL[s]}</em></div></button>`}).join(''):'<div class="empty">Không có hóa đơn nào.</div>');
+ $('#app').innerHTML=fbar()+(S.code&&FB_CONFIG.projectId?'<div class="f"><button style="flex:1" onclick="syncNow()">Đồng bộ ngay</button></div>':'')+(L.length?L.map(i=>{const s=sOf(i);return `<button class="iv" onclick="oi(${i.id})"><div class="t"><b>${esc(i.no)}</b><span>${esc(dtf(i.time))}${i.cust?' · '+esc(i.cust):''}${i.table?' · '+esc(i.table):''}${isMgr()&&i.by?' · '+esc(i.by):''}</span></div><div class="r"><b>${fmt(i.total)}</b><em class="st ${s}">${SL[s]}</em></div></button>`}).join(''):'<div class="empty">Không có hóa đơn nào.</div>');
 }
 function oi(id){S.invId=id;save();render();scrollTo(0,0)}
 function detail(i){
@@ -659,6 +659,18 @@ function flush(){
  });
  setDot();
 }
+async function syncNow(){
+ if(!fdb||!S.code){toast('Chưa kết nối.');return}
+ toast('Đang đồng bộ…');
+ if(!(await waitAuth(8000))){toast(errText()||'Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');return}
+ try{
+  let q=shopRef().collection('inv');if(!isMgr())q=q.where('sid','==',S.sid);
+  const sn=await q.get({source:'server'});let n=0;
+  sn.forEach(d=>{const r=d.data(),k=S.inv.findIndex(x=>x.id===r.id);if(k<0){S.inv.push(r);n++}else{const m=mrg(S.inv[k],r);if(JSON.stringify(m)!==JSON.stringify(S.inv[k])){S.inv[k]=m;n++}}});
+  save();startSync();flush();rr();
+  toast(`Máy chủ có ${sn.size} hóa đơn${n?', nhận thêm '+n:''}. Còn ${Object.keys(S.pq).length} hóa đơn chờ gửi.`);
+ }catch(e){toast(errText(e.code||String(e))||'Lỗi đồng bộ: '+(e.code||e))}
+}
 function stopSync(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]}
 function rr(){
  if(needLogin())return;
@@ -698,6 +710,7 @@ function initFB(){
  if(!FB_CONFIG.projectId||typeof firebase==='undefined')return;
  try{
   firebase.initializeApp(FB_CONFIG);fdb=firebase.firestore();
+  try{fdb.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
   try{fdb.enablePersistence({synchronizeTabs:false}).catch(()=>{})}catch(e){}
   firebase.auth().onAuthStateChanged(u=>{fok=!!u;setDot();if(u&&S.role&&S.code)startSync()});
   firebase.auth().signInAnonymously().catch(e=>{fok=false;ferr=e.code||String(e);setDot()});
@@ -744,7 +757,7 @@ function copyLink(){
 }
 function syncBlock(o){
  if(!FB_CONFIG.projectId)return o?`<h2>Đồng bộ nhiều máy</h2><p style="color:var(--mu);font-size:13px;margin-top:0">Chưa bật. Bật để quản lý xem được hóa đơn của mọi nhân viên trên máy của mình.</p>${cfgPasteHtml()}`:'';
- return `<div class="tt"><span>Đồng bộ</span><span id="sst"></span></div>${o&&S.code?`${SHOP_CODE?'':`<div class="tt"><span>Mã quán</span><span>${esc(S.code)}</span></div>`}<div class="f"><button style="flex:1" onclick="copyLink()">Sao chép link cho nhân viên</button></div>`:''}`;
+ return `<div class="tt"><span>Đồng bộ</span><span id="sst"></span></div>${S.code?'<div class="f"><button style="flex:1" onclick="syncNow()">Đồng bộ ngay</button></div>':''}${o&&S.code?`${SHOP_CODE?'':`<div class="tt"><span>Mã quán</span><span>${esc(S.code)}</span></div>`}<div class="f"><button style="flex:1" onclick="copyLink()">Sao chép link cho nhân viên</button></div>`:''}`;
 }
 function cfgPasteHtml(){
  return `<p style="color:var(--mu);font-size:13px">Dán đoạn <b>firebaseConfig</b> lấy từ Firebase Console (Project settings → Your apps) vào ô dưới.</p><textarea id="fcf" rows="6" style="width:100%;font:13px/1.4 ui-monospace,monospace;background:var(--sf);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:10px" placeholder='const firebaseConfig = {\n  apiKey: "...",\n  authDomain: "...",\n  projectId: "...",\n  appId: "..."\n};'></textarea><div class="f"><button class="p" id="fcs" style="flex:1">Lưu cấu hình</button></div><p id="fcm" style="color:var(--wr);font-size:13px"></p>`;
